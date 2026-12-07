@@ -11,8 +11,6 @@ Thumbs.db
 # IDE / Editor
 .vscode/
 .idea/
-*.swp
-*.swo
 
 # Logs
 *.log
@@ -21,3 +19,7 @@ npm-debug.log*
 # Build output
 dist/
 build/
+
+# Uploaded files (except sample resources)
+backend/uploads/submissions/*
+!backend/uploads/submissions/.gitkeep
