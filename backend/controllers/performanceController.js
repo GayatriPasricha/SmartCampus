@@ -8,7 +8,7 @@ const getPerformanceOverview = async (req, res, next) => {
     const studentId = req.user._id;
 
     const [assessments, reviewedSubmissions] = await Promise.all([
-      Performance.find({ student: studentId, isVisibleToStudent: { $ne: false } })
+      Performance.find({ student: studentId, isVisibleToStudent: true })
         .populate('subject', 'name code accentColor')
         .populate('gradedBy', 'name')
         .sort({ date: -1 }),
@@ -49,7 +49,7 @@ const getSubjectPerformance = async (req, res, next) => {
     const studentId = req.user._id;
     const assessments = await Performance.find({
       student: studentId,
-      isVisibleToStudent: { $ne: false },
+      isVisibleToStudent: true,
     })
       .populate('subject', 'name code accentColor')
       .sort({ date: 1 });

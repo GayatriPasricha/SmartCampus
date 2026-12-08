@@ -10,7 +10,12 @@ export default function ProtectedRoute({ allowedRoles }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
-    const home = user?.role === 'TEACHER' ? '/teacher/dashboard' : '/dashboard';
+    const home =
+      user?.role === 'ADMIN'
+        ? '/admin/dashboard'
+        : user?.role === 'TEACHER'
+          ? '/teacher/dashboard'
+          : '/dashboard';
     return <Navigate to={home} replace />;
   }
 

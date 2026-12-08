@@ -85,11 +85,57 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    enrollmentHistory: {
+      type: [
+        new mongoose.Schema(
+          {
+            classGroup: {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: 'ClassGroup',
+              required: true,
+            },
+            semester: { type: Number, required: true, min: 1, max: 8 },
+            academicYear: { type: String, default: '' },
+            specialization: {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: 'Specialization',
+              default: null,
+            },
+            status: {
+              type: String,
+              enum: ['ACTIVE', 'TRANSFERRED', 'COMPLETED'],
+              default: 'ACTIVE',
+            },
+            startedAt: { type: Date, default: Date.now },
+            endedAt: { type: Date, default: null },
+            changedBy: {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: 'User',
+              default: null,
+            },
+            reason: { type: String, default: '' },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
   }
 );
+
+userSchema.index({ role: 1, classGroup: 1, isActive: 1 });
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();

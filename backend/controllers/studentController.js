@@ -39,11 +39,12 @@ const getStudentProfile = async (req, res, next) => {
 // GET /api/students/notifications
 const getMyNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ user: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(15);
-
-    const unreadCount = notifications.filter((n) => !n.isRead).length;
+    const [notifications, unreadCount] = await Promise.all([
+      Notification.find({ user: req.user._id })
+        .sort({ createdAt: -1 })
+        .limit(15),
+      Notification.countDocuments({ user: req.user._id, isRead: false }),
+    ]);
 
     res.status(200).json({
       success: true,

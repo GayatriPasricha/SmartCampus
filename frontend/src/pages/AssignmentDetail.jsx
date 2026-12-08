@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Download, UploadCloud, CheckCircle2, Clock, FileCheck } from 'lucide-react';
-import { assignmentService } from '../services/api';
+import { assignmentService, downloadAuthenticatedFile } from '../services/api';
 import LoadingState from '../components/LoadingState';
 import StatusBadge from '../components/StatusBadge';
 
@@ -128,14 +128,19 @@ export default function AssignmentDetail() {
 
         {assignment.attachmentUrl && (
           <div className="pt-2">
-            <a
-              href={assignment.attachmentUrl}
-              download={assignment.attachmentName}
+            <button
+              type="button"
+              onClick={() =>
+                downloadAuthenticatedFile(
+                  `/files/assignments/${assignment._id}`,
+                  assignment.attachmentName || 'resource'
+                )
+              }
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-ivory hover:bg-sand-light border border-sand text-xs font-semibold text-charcoal transition-colors"
             >
               <Download className="w-4 h-4 text-forest" />
               Download Resource: {assignment.attachmentName}
-            </a>
+            </button>
           </div>
         )}
       </div>
@@ -156,13 +161,18 @@ export default function AssignmentDetail() {
           <div className="p-4 rounded-md bg-ivory border border-sand space-y-2 text-xs">
             <div className="flex justify-between">
               <span className="text-muted">Submitted File</span>
-              <a
-                href={sub.fileUrl}
-                download={sub.fileName}
+              <button
+                type="button"
+                onClick={() =>
+                  downloadAuthenticatedFile(
+                    `/files/submissions/${sub._id}`,
+                    sub.fileName || 'submission'
+                  )
+                }
                 className="font-semibold text-forest hover:underline inline-flex items-center gap-1"
               >
                 <Download className="w-3.5 h-3.5" /> {sub.fileName}
-              </a>
+              </button>
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Submitted At</span>

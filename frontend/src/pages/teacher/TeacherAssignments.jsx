@@ -12,7 +12,7 @@ import {
   AlertCircle,
   ArrowRight,
 } from 'lucide-react';
-import { teacherService } from '../../services/api';
+import { teacherService, downloadAuthenticatedFile } from '../../services/api';
 import LoadingState from '../../components/LoadingState';
 import EmptyState from '../../components/EmptyState';
 import StatusBadge from '../../components/StatusBadge';
@@ -304,14 +304,19 @@ export default function TeacherAssignments() {
                 </p>
 
                 {asg.attachmentUrl && (
-                  <a
-                    href={asg.attachmentUrl}
-                    download={asg.attachmentName}
-                    onClick={(e) => e.stopPropagation()}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      downloadAuthenticatedFile(
+                        `/files/assignments/${asg._id}`,
+                        asg.attachmentName || 'attachment'
+                      );
+                    }}
                     className="inline-flex items-center gap-1.5 text-[11px] font-medium text-forest hover:underline mt-2.5"
                   >
                     <Download className="w-3.5 h-3.5" /> {asg.attachmentName}
-                  </a>
+                  </button>
                 )}
               </div>
 
@@ -545,16 +550,21 @@ export default function TeacherAssignments() {
                           </td>
                           <td className="px-5 py-3">
                             {sub ? (
-                              <a
-                                href={sub.fileUrl}
-                                download={sub.fileName}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  downloadAuthenticatedFile(
+                                    `/files/submissions/${sub._id}`,
+                                    sub.fileName || 'submission'
+                                  )
+                                }
                                 className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:underline"
                               >
                                 <Download className="w-3.5 h-3.5 shrink-0" />
                                 <span className="max-w-[140px] truncate">
                                   {sub.fileName}
                                 </span>
-                              </a>
+                              </button>
                             ) : (
                               <span className="text-xs text-muted">—</span>
                             )}

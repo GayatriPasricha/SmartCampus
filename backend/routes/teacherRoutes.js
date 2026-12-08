@@ -23,6 +23,7 @@ const {
   deleteTeacherMark,
   getTeacherProfile,
   getTeacherNotifications,
+  markTeacherNotificationRead,
 } = require('../controllers/teacherController');
 const { protect } = require('../middleware/authMiddleware');
 const { authorize } = require('../middleware/roleMiddleware');
@@ -53,5 +54,6 @@ router.patch('/marks/:id', updateTeacherMark);
 router.delete('/marks/:id', deleteTeacherMark);
 router.get('/profile', getTeacherProfile);
 router.get('/notifications', getTeacherNotifications);
+router.patch('/notifications/:id/read', markTeacherNotificationRead);
 
 module.exports = router;

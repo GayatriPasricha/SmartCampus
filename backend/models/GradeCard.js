@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const subjectGradeSchema = new mongoose.Schema(
   {
+    subject: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Subject',
+      default: null,
+    },
     subjectCode: { type: String, required: true, trim: true },
     subjectName: { type: String, required: true, trim: true },
     credits: { type: Number, required: true, min: 1 },

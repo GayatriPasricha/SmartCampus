@@ -173,6 +173,14 @@ const getBunkPlanner = async (req, res, next) => {
       });
     }
 
+    const { subjectIds } = await getStudentCurriculum(req.user);
+    if (!subjectIds.some((sid) => sid.toString() === String(subjectId))) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Subject is not part of your curriculum.',
+      });
+    }
+
     const subject = await Subject.findById(subjectId);
     if (!subject) {
       return res.status(404).json({
@@ -206,6 +214,14 @@ const getSubjectAttendanceHistory = async (req, res, next) => {
   try {
     const studentId = req.user._id;
     const { subjectId } = req.params;
+
+    const { subjectIds } = await getStudentCurriculum(req.user);
+    if (!subjectIds.some((sid) => sid.toString() === String(subjectId))) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Subject is not part of your curriculum.',
+      });
+    }
 
     const subject = await Subject.findById(subjectId);
     if (!subject) {

@@ -1,7 +1,7 @@
 const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
-const path = require('path');
+const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
@@ -17,19 +17,44 @@ const complaintRoutes = require('./routes/complaintRoutes');
 const performanceRoutes = require('./routes/performanceRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const teacherRoutes = require('./routes/teacherRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const fileRoutes = require('./routes/fileRoutes');
 
 const app = express();
 
 // Global Middleware
-app.use(cors());
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+if (process.env.NODE_ENV !== 'production') {
+  allowedOrigins.push('http://localhost:5173', 'http://127.0.0.1:5173');
+}
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('CORS origin not allowed'));
+    },
+    credentials: true,
+    exposedHeaders: ['Content-Disposition'],
+  })
+);
 app.use(express.json());
 
-// Static file serving for uploaded assignments & study materials
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
-// Health check
+// Health check (verifies DB readiness)
 app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: 'Smart Classroom Student Portal API is running' });
+  const isDbConnected = mongoose.connection.readyState === 1;
+  res.status(isDbConnected ? 200 : 503).json({
+    success: isDbConnected,
+    status: isDbConnected ? 'ok' : 'degraded',
+    database: isDbConnected ? 'connected' : 'disconnected',
+    environment: process.env.NODE_ENV || 'development',
+  });
 });
 
 // Mount API Routes
@@ -43,6 +68,8 @@ app.use('/api/complaints', complaintRoutes);
 app.use('/api/performance', performanceRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/teacher', teacherRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/files', fileRoutes);
 
 // Error Handling
 app.use(notFound);
@@ -51,7 +78,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Smart Classroom Backend running on port ${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`CampusClick Backend running on 0.0.0.0:${PORT}`);
   });
 });

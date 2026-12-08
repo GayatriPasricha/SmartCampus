@@ -30,6 +30,11 @@ const announcementSchema = new mongoose.Schema(
       enum: ['ALL', 'STUDENT', 'TEACHER'],
       default: 'STUDENT',
     },
+    classGroup: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ClassGroup',
+      default: null,
+    },
     publishedAt: {
       type: Date,
       default: Date.now,
@@ -37,5 +42,7 @@ const announcementSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+announcementSchema.index({ targetAudience: 1, isPinned: -1, publishedAt: -1 });
 
 module.exports = mongoose.model('Announcement', announcementSchema);

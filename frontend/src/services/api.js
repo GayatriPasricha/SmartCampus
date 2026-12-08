@@ -31,7 +31,7 @@ export function clearAuthSession() {
 }
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -142,6 +142,54 @@ export const teacherService = {
   deleteMark: (id) => api.delete(`/teacher/marks/${id}`),
   getProfile: () => api.get('/teacher/profile'),
   getNotifications: () => api.get('/teacher/notifications'),
+  markNotificationRead: (id) => api.patch(`/teacher/notifications/${id}/read`),
+};
+
+export async function downloadAuthenticatedFile(endpoint, fallbackFilename = 'download') {
+  const res = await api.get(endpoint, { responseType: 'blob' });
+  const disposition = res.headers['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] || fallbackFilename;
+  const blobUrl = URL.createObjectURL(res.data);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(blobUrl);
+}
+
+export const adminService = {
+  getOverview: () => api.get('/admin/overview'),
+  getMeta: () => api.get('/admin/meta'),
+  getStudents: (params) => api.get('/admin/students', { params }),
+  createStudent: (payload) => api.post('/admin/students', payload),
+  updateStudent: (id, payload) => api.put(`/admin/students/${id}`, payload),
+  deleteStudent: (id) => api.delete(`/admin/students/${id}`),
+  getTeachers: (params) => api.get('/admin/teachers', { params }),
+  createTeacher: (payload) => api.post('/admin/teachers', payload),
+  updateTeacher: (id, payload) => api.put(`/admin/teachers/${id}`, payload),
+  deleteTeacher: (id) => api.delete(`/admin/teachers/${id}`),
+  getMarks: (params) => api.get('/admin/marks', { params }),
+  upsertMarks: (payload) => api.post('/admin/marks', payload),
+  updateMark: (id, payload) => api.patch(`/admin/marks/${id}`, payload),
+  deleteMark: (id) => api.delete(`/admin/marks/${id}`),
+  getAnnouncements: () => api.get('/admin/announcements'),
+  createAnnouncement: (payload) => api.post('/admin/announcements', payload),
+  updateAnnouncement: (id, payload) => api.put(`/admin/announcements/${id}`, payload),
+  deleteAnnouncement: (id) => api.delete(`/admin/announcements/${id}`),
+  restoreUser: (id) => api.patch(`/admin/users/${id}/restore`),
+  getComplaints: (params) => api.get('/admin/complaints', { params }),
+  updateComplaint: (id, payload) => api.patch(`/admin/complaints/${id}`, payload),
+  createSpecialization: (payload) => api.post('/admin/specializations', payload),
+  updateSpecialization: (id, payload) => api.put(`/admin/specializations/${id}`, payload),
+  createClassGroup: (payload) => api.post('/admin/class-groups', payload),
+  updateClassGroup: (id, payload) => api.put(`/admin/class-groups/${id}`, payload),
+  createSubject: (payload) => api.post('/admin/subjects', payload),
+  updateSubject: (id, payload) => api.put(`/admin/subjects/${id}`, payload),
+  createOffering: (payload) => api.post('/admin/offerings', payload),
+  updateOffering: (id, payload) => api.put(`/admin/offerings/${id}`, payload),
 };
 
 export default api;

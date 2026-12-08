@@ -56,8 +56,25 @@ const complaintSchema = new mongoose.Schema(
       type: [statusHistorySchema],
       default: [],
     },
+    assignedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    resolvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    resolvedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
+
+complaintSchema.index({ student: 1, createdAt: -1 });
+complaintSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Complaint', complaintSchema);

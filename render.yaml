@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: campusclick-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE
+        value: 7d
+      - key: CLIENT_URL
+        sync: false
+      - key: MAX_FILE_SIZE_MB
+        value: "5"
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+    disk:
+      name: campusclick-uploads
+      mountPath: /var/data/uploads
+      sizeGB: 1

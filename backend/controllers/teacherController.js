@@ -1,3 +1,4 @@
+const fs = require('fs');
 const CourseOffering = require('../models/CourseOffering');
 const Attendance = require('../models/Attendance');
 const Assignment = require('../models/Assignment');
@@ -8,6 +9,13 @@ const Announcement = require('../models/Announcement');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 const { ROLES } = User;
+const { toAcademicDateKey, toUtcMidnightDate } = require('../utils/dateUtils');
+
+function cleanupUploadedFile(file) {
+  if (file?.path && fs.existsSync(file.path)) {
+    fs.unlink(file.path, () => {});
+  }
+}
 
 // GET /api/teacher/overview
 const getTeacherOverview = async (req, res, next) => {
@@ -76,25 +84,25 @@ const getTeacherOverview = async (req, res, next) => {
 // GET /api/teacher/classes
 const getTeacherClasses = async (req, res, next) => {
   try {
-    const offerings = await CourseOffering.find({ teacher: req.user._id })
-      .populate({
-        path: 'classGroup',
-        select: 'name semester academicYear specialization',
-        populate: { path: 'specialization', select: 'code name' },
-      })
-      .populate('subject', 'name code credits');
+    const [offerings, studentCounts] = await Promise.all([
+      CourseOffering.find({ teacher: req.user._id, isActive: { $ne: false } })
+        .populate({
+          path: 'classGroup',
+          select: 'name semester academicYear specialization',
+          populate: { path: 'specialization', select: 'code name' },
+        })
+        .populate('subject', 'name code credits'),
+      User.aggregate([
+        { $match: { role: ROLES.STUDENT, isActive: true, classGroup: { $ne: null } } },
+        { $group: { _id: '$classGroup', count: { $sum: 1 } } },
+      ]),
+    ]);
 
-    const enriched = await Promise.all(
-      offerings.map(async (o) => {
-        const studentCount = o.classGroup
-          ? await User.countDocuments({ role: ROLES.STUDENT, classGroup: o.classGroup._id })
-          : 0;
-        return {
-          ...o.toObject(),
-          studentCount,
-        };
-      })
-    );
+    const countMap = new Map(studentCounts.map((c) => [c._id.toString(), c.count]));
+    const enriched = offerings.map((o) => ({
+      ...o.toObject(),
+      studentCount: o.classGroup ? countMap.get(o.classGroup._id.toString()) || 0 : 0,
+    }));
 
     res.status(200).json({
       success: true,
@@ -203,13 +211,18 @@ const getClassAttendanceForDate = async (req, res, next) => {
       });
     }
 
-    const targetDate = new Date(`${date}T00:00:00.000Z`);
+    const academicDateKey = toAcademicDateKey(date);
+    const targetDate = toUtcMidnightDate(academicDateKey);
+    if (!academicDateKey || !targetDate) {
+      return res.status(400).json({ success: false, message: 'Invalid date format.' });
+    }
     const nextDay = new Date(targetDate.getTime() + 24 * 60 * 60 * 1000);
 
     const [students, allSubjectRecords] = await Promise.all([
       User.find({
         role: ROLES.STUDENT,
         classGroup: offering.classGroup._id,
+        isActive: true,
       })
         .select('name rollNumber')
         .sort({ rollNumber: 1 }),
@@ -221,8 +234,8 @@ const getClassAttendanceForDate = async (req, res, next) => {
 
     for (const rec of allSubjectRecords) {
       const sid = rec.student.toString();
-      const recTime = new Date(rec.date).getTime();
-      const isTargetDate = recTime >= targetDate.getTime() && recTime < nextDay.getTime();
+      const recKey = rec.academicDateKey || toAcademicDateKey(rec.date);
+      const isTargetDate = recKey === academicDateKey;
 
       if (isTargetDate) {
         dateStatusMap.set(sid, rec.status);
@@ -263,7 +276,13 @@ const getClassAttendanceForDate = async (req, res, next) => {
 // POST /api/teacher/attendance
 const markClassAttendance = async (req, res, next) => {
   try {
-    const { offeringId, date, sessionLabel = 'Lecture 1', records } = req.body;
+    const {
+      offeringId,
+      date,
+      sessionLabel = 'Lecture 1',
+      overwriteExisting = true,
+      records,
+    } = req.body;
 
     if (!offeringId || !date || !Array.isArray(records) || records.length === 0) {
       return res.status(400).json({
@@ -284,38 +303,77 @@ const markClassAttendance = async (req, res, next) => {
       });
     }
 
-    const targetDate = new Date(`${date}T00:00:00.000Z`);
+    const academicDateKey = toAcademicDateKey(date);
+    const targetDate = toUtcMidnightDate(academicDateKey);
+    if (!academicDateKey || !targetDate) {
+      return res.status(400).json({ success: false, message: 'Invalid date format.' });
+    }
     const nextDay = new Date(targetDate.getTime() + 24 * 60 * 60 * 1000);
 
-    // Update any existing record on this subject + date (regardless of sessionLabel),
-    // or insert a new one if none exists for that date.
+    const enrolledStudents = await User.find({
+      role: ROLES.STUDENT,
+      classGroup: offering.classGroup,
+      isActive: true,
+    }).select('_id');
+    const enrolledSet = new Set(enrolledStudents.map((s) => s._id.toString()));
+
+    const summary = { inserted: 0, updated: 0, skipped: 0, failed: 0 };
+    const results = [];
+
     for (const rec of records) {
+      const sid = rec?.studentId ? String(rec.studentId) : '';
+      if (!enrolledSet.has(sid)) {
+        summary.failed += 1;
+        results.push({ studentId: sid, status: 'failed', reason: 'Student not enrolled in this class.' });
+        continue;
+      }
+
       const status = rec.status === 'Absent' ? 'Absent' : 'Present';
       const existing = await Attendance.findOne({
-        student: rec.studentId,
-        subject: offering.subject,
-        date: { $gte: targetDate, $lt: nextDay },
+        student: sid,
+        $or: [
+          { courseOffering: offering._id, academicDateKey, sessionLabel },
+          { subject: offering.subject, date: { $gte: targetDate, $lt: nextDay }, sessionLabel },
+        ],
       });
 
       if (existing) {
+        if (!overwriteExisting) {
+          summary.skipped += 1;
+          results.push({ studentId: sid, status: 'skipped', reason: 'Attendance already exists for this session.' });
+          continue;
+        }
         existing.status = status;
+        existing.courseOffering = offering._id;
+        existing.classGroup = offering.classGroup;
+        existing.academicDateKey = academicDateKey;
+        existing.date = targetDate;
         existing.markedBy = req.user._id;
         await existing.save();
+        summary.updated += 1;
+        results.push({ studentId: sid, status: 'updated' });
       } else {
         await Attendance.create({
-          student: rec.studentId,
+          student: sid,
           subject: offering.subject,
+          courseOffering: offering._id,
+          classGroup: offering.classGroup,
           date: targetDate,
+          academicDateKey,
           sessionLabel,
           status,
           markedBy: req.user._id,
         });
+        summary.inserted += 1;
+        results.push({ studentId: sid, status: 'inserted' });
       }
     }
 
     res.status(200).json({
       success: true,
-      message: `Attendance saved for ${records.length} students on ${date}.`,
+      message: `Attendance saved for ${summary.inserted + summary.updated} students on ${academicDateKey}.`,
+      summary,
+      results,
     });
   } catch (error) {
     next(error);
@@ -385,6 +443,9 @@ const createTeacherAssignment = async (req, res, next) => {
       title: title.trim(),
       description: description.trim(),
       subject: offering.subject._id,
+      courseOffering: offering._id,
+      classGroup: offering.classGroup,
+      visibilityScope: 'CLASS_ONLY',
       teacher: req.user._id,
       deadline: new Date(deadline),
       maxMarks: Number(maxMarks) || 20,
@@ -421,6 +482,7 @@ const createTeacherAssignment = async (req, res, next) => {
       data: assignment,
     });
   } catch (error) {
+    cleanupUploadedFile(req.file);
     next(error);
   }
 };
@@ -504,16 +566,20 @@ const getAssignmentSubmissions = async (req, res, next) => {
       });
     }
 
-    const offerings = await CourseOffering.find({
-      teacher: req.user._id,
-      subject: assignment.subject._id,
-    });
-    const classGroupIds = offerings.map((o) => o.classGroup);
+    let classGroupIds = assignment.classGroup ? [assignment.classGroup] : [];
+    if (classGroupIds.length === 0) {
+      const offerings = await CourseOffering.find({
+        teacher: req.user._id,
+        subject: assignment.subject._id,
+      });
+      classGroupIds = offerings.map((o) => o.classGroup);
+    }
 
     const [students, submissions] = await Promise.all([
       User.find({
         role: ROLES.STUDENT,
         classGroup: { $in: classGroupIds },
+        isActive: true,
       })
         .select('name rollNumber email')
         .sort({ rollNumber: 1 }),
@@ -636,6 +702,8 @@ const gradeSubmission = async (req, res, next) => {
     submission.marks = numericMarks;
     submission.feedback = (feedback || '').trim();
     submission.status = 'Reviewed';
+    submission.gradedBy = req.user._id;
+    submission.gradedAt = new Date();
     await submission.save();
 
     await Notification.create({
@@ -702,7 +770,9 @@ const createTeacherMaterial = async (req, res, next) => {
       title: title.trim(),
       description: (description || '').trim(),
       subject: offering.subject._id,
+      courseOffering: offering._id,
       classGroup: offering.classGroup,
+      visibilityScope: 'CLASS_ONLY',
       uploadedBy: req.user._id,
       type: upperType,
     };
@@ -1148,15 +1218,35 @@ const getTeacherProfile = async (req, res) => {
 // GET /api/teacher/notifications
 const getTeacherNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ user: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(15);
+    const [notifications, unreadCount] = await Promise.all([
+      Notification.find({ user: req.user._id })
+        .sort({ createdAt: -1 })
+        .limit(15),
+      Notification.countDocuments({ user: req.user._id, isRead: false }),
+    ]);
 
     res.status(200).json({
       success: true,
-      unreadCount: notifications.filter((n) => !n.isRead).length,
+      unreadCount,
       data: notifications,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PATCH /api/teacher/notifications/:id/read
+const markTeacherNotificationRead = async (req, res, next) => {
+  try {
+    const notif = await Notification.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id },
+      { isRead: true },
+      { new: true }
+    );
+    if (!notif) {
+      return res.status(404).json({ success: false, message: 'Notification not found.' });
+    }
+    res.status(200).json({ success: true, data: notif });
   } catch (error) {
     next(error);
   }
@@ -1185,4 +1275,5 @@ module.exports = {
   deleteTeacherMark,
   getTeacherProfile,
   getTeacherNotifications,
+  markTeacherNotificationRead,
 };

@@ -25,10 +25,19 @@ const courseOfferingSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    reassignmentRequired: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );
 
 courseOfferingSchema.index({ classGroup: 1, subject: 1, academicYear: 1 }, { unique: true });
+courseOfferingSchema.index({ teacher: 1, isActive: 1 });
 
 module.exports = mongoose.model('CourseOffering', courseOfferingSchema);

@@ -41,15 +41,26 @@ const submissionSchema = new mongoose.Schema(
     marks: {
       type: Number,
       default: null,
+      min: 0,
     },
     feedback: {
       type: String,
       default: '',
+    },
+    gradedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    gradedAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }
 );
 
 submissionSchema.index({ assignment: 1, student: 1 }, { unique: true });
+submissionSchema.index({ student: 1, submittedAt: -1 });
 
 module.exports = mongoose.model('Submission', submissionSchema);

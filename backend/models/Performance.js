@@ -50,9 +50,18 @@ const performanceSchema = new mongoose.Schema(
       ref: 'ClassGroup',
       default: null,
     },
+    courseOffering: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'CourseOffering',
+      default: null,
+    },
     isVisibleToStudent: {
       type: Boolean,
       default: true,
+    },
+    visibilityNeedsReview: {
+      type: Boolean,
+      default: false,
     },
     source: {
       type: String,
@@ -62,5 +71,8 @@ const performanceSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+performanceSchema.index({ student: 1, isVisibleToStudent: 1, date: -1 });
+performanceSchema.index({ subject: 1, classGroup: 1, assessmentTitle: 1 });
 
 module.exports = mongoose.model('Performance', performanceSchema);

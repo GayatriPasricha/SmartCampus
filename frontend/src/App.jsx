@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
 import TeacherLayout from './layouts/TeacherLayout';
+import AdminLayout from './layouts/AdminLayout';
 
 import Login from './pages/Login';
 import Overview from './pages/Overview';
@@ -25,6 +26,14 @@ import TeacherAssignments from './pages/teacher/TeacherAssignments';
 import TeacherMaterials from './pages/teacher/TeacherMaterials';
 import TeacherMarks from './pages/teacher/TeacherMarks';
 import TeacherProfile from './pages/teacher/TeacherProfile';
+
+import AdminOverview from './pages/admin/AdminOverview';
+import AdminAcademics from './pages/admin/AdminAcademics';
+import AdminStudents from './pages/admin/AdminStudents';
+import AdminTeachers from './pages/admin/AdminTeachers';
+import AdminMarks from './pages/admin/AdminMarks';
+import AdminAnnouncements from './pages/admin/AdminAnnouncements';
+import AdminComplaints from './pages/admin/AdminComplaints';
 
 export default function App() {
   return (
@@ -64,6 +73,21 @@ export default function App() {
               <Route path="/teacher/marks" element={<TeacherMarks />} />
               <Route path="/teacher/profile" element={<TeacherProfile />} />
               <Route path="/teacher/settings" element={<Settings />} />
+            </Route>
+          </Route>
+
+          {/* Admin Portal Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="/admin/dashboard" element={<AdminOverview />} />
+              <Route path="/admin/academics" element={<AdminAcademics />} />
+              <Route path="/admin/students" element={<AdminStudents />} />
+              <Route path="/admin/teachers" element={<AdminTeachers />} />
+              <Route path="/admin/marks" element={<AdminMarks />} />
+              <Route path="/admin/announcements" element={<AdminAnnouncements />} />
+              <Route path="/admin/complaints" element={<AdminComplaints />} />
+              <Route path="/admin/settings" element={<Settings />} />
             </Route>
           </Route>
 

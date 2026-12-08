@@ -91,14 +91,14 @@ export default function DashboardLayout() {
           <div className="w-20 h-20 rounded-xl bg-[#FAF6EE] p-1.5 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
             <img
               src="/campusbuzz-icon.jpg"
-              alt="CampusBuzz Logo"
+              alt="CampusClick Logo"
               className="w-full h-full object-contain"
             />
           </div>
           <div className="mt-3 text-center leading-tight">
             <div className="font-serif text-2xl font-bold tracking-tight">
               <span className="text-white">Campus</span>
-              <span className="text-[#F4D3D6]">Buzz</span>
+              <span className="text-[#F4D3D6]">Click</span>
             </div>
           </div>
         </div>

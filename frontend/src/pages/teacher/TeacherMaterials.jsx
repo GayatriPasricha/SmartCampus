@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
-import { teacherService } from '../../services/api';
+import { teacherService, downloadAuthenticatedFile } from '../../services/api';
 import LoadingState from '../../components/LoadingState';
 import EmptyState from '../../components/EmptyState';
 
@@ -246,13 +246,18 @@ export default function TeacherMaterials() {
                         Open <ExternalLink className="w-3 h-3" />
                       </a>
                     ) : (
-                      <a
-                        href={mat.fileUrl}
-                        download={mat.fileName}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadAuthenticatedFile(
+                            `/files/materials/${mat._id}`,
+                            mat.fileName || mat.title
+                          )
+                        }
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-ivory border border-sand text-charcoal hover:bg-sand-light text-xs font-medium"
                       >
                         <Download className="w-3 h-3" /> File
-                      </a>
+                      </button>
                     )}
                     <button
                       type="button"

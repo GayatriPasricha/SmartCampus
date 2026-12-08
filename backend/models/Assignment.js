@@ -16,6 +16,25 @@ const assignmentSchema = new mongoose.Schema(
       ref: 'Subject',
       required: true,
     },
+    courseOffering: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'CourseOffering',
+      default: null,
+    },
+    classGroup: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ClassGroup',
+      default: null,
+    },
+    visibilityScope: {
+      type: String,
+      enum: ['CLASS_ONLY', 'SUBJECT_SHARED'],
+      default: 'CLASS_ONLY',
+    },
+    eligibleClassGroups: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'ClassGroup' }],
+      default: [],
+    },
     teacher: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -28,6 +47,7 @@ const assignmentSchema = new mongoose.Schema(
     maxMarks: {
       type: Number,
       default: 20,
+      min: 1,
     },
     attachmentUrl: {
       type: String,
@@ -45,8 +65,16 @@ const assignmentSchema = new mongoose.Schema(
       type: Number,
       default: 5,
     },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
+
+assignmentSchema.index({ courseOffering: 1, deadline: -1 });
+assignmentSchema.index({ classGroup: 1, subject: 1, deadline: -1 });
+assignmentSchema.index({ teacher: 1, deadline: -1 });
 
 module.exports = mongoose.model('Assignment', assignmentSchema);

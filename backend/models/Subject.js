@@ -33,6 +33,10 @@ const subjectSchema = new mongoose.Schema(
       type: String,
       default: '#4f46e5',
     },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
   },
   { timestamps: true }
 );

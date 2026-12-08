@@ -14,7 +14,11 @@ export default function Login() {
   const [error, setError] = useState('');
   const [showForgotModal, setShowForgotModal] = useState(false);
 
-  const getHomeRoute = (role) => (role === 'TEACHER' ? '/teacher/dashboard' : '/dashboard');
+  const getHomeRoute = (role) => {
+    if (role === 'ADMIN') return '/admin/dashboard';
+    if (role === 'TEACHER') return '/teacher/dashboard';
+    return '/dashboard';
+  };
 
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -44,7 +48,7 @@ export default function Login() {
         <div className="flex flex-col items-center mb-7">
           <img
             src="/campusbuzz-logo.png"
-            alt="CampusBuzz"
+            alt="CampusClick"
             className="h-14 w-auto object-contain mix-blend-multiply mb-1"
           />
           <p className="text-xs font-medium text-muted">Student Academic Portal</p>

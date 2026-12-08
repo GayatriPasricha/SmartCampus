@@ -2,8 +2,11 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-const submissionsDir = path.join(__dirname, '..', 'uploads', 'submissions');
-const resourcesDir = path.join(__dirname, '..', 'uploads', 'resources');
+const UPLOADS_ROOT = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.resolve(__dirname, '..', 'uploads');
+const submissionsDir = path.join(UPLOADS_ROOT, 'submissions');
+const resourcesDir = path.join(UPLOADS_ROOT, 'resources');
 if (!fs.existsSync(submissionsDir)) {
   fs.mkdirSync(submissionsDir, { recursive: true });
 }
@@ -37,10 +40,9 @@ const resourceStorage = multer.diskStorage({
 const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
   if (!ALLOWED_EXTENSIONS.includes(ext)) {
-    return cb(
-      new Error(`Unsupported file type "${ext}". Allowed: ${ALLOWED_EXTENSIONS.join(', ')}`),
-      false
-    );
+    const err = new Error(`Unsupported file type "${ext}". Allowed: ${ALLOWED_EXTENSIONS.join(', ')}`);
+    err.statusCode = 400;
+    return cb(err, false);
   }
   cb(null, true);
 };

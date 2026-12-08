@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Presentation, ExternalLink, Download, Search, BookOpen } from 'lucide-react';
-import { materialService, attendanceService } from '../services/api';
+import { materialService, attendanceService, downloadAuthenticatedFile } from '../services/api';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 
@@ -150,13 +150,18 @@ export default function StudyMaterials() {
                       Open Link <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   ) : (
-                    <a
-                      href={mat.fileUrl}
-                      download={mat.fileName}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadAuthenticatedFile(
+                          `/files/materials/${mat._id}`,
+                          mat.fileName || mat.title
+                        )
+                      }
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-forest text-white hover:bg-forest-hover text-xs font-medium transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" /> Download
-                    </a>
+                    </button>
                   )}
                 </div>
               </div>
