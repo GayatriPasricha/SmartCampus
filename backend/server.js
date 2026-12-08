@@ -23,24 +23,28 @@ const fileRoutes = require('./routes/fileRoutes');
 const app = express();
 
 // Global Middleware
+const isProduction = process.env.NODE_ENV === 'production';
 const allowedOrigins = (process.env.CLIENT_URL || '')
   .split(',')
-  .map((s) => s.trim())
+  .map((s) => s.trim().replace(/\/$/, ''))
   .filter(Boolean);
 
-if (process.env.NODE_ENV !== 'production') {
+if (!isProduction) {
   allowedOrigins.push('http://localhost:5173', 'http://127.0.0.1:5173');
 }
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin.replace(/\/$/, ''))) {
         return callback(null, true);
       }
       return callback(new Error('CORS origin not allowed'));
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     exposedHeaders: ['Content-Disposition'],
   })
 );
